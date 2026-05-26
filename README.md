@@ -31,7 +31,6 @@ Management/
 │   ├── Dockerfile            # Docker image configuration for backend
 │   ├── server.js             # Entry point
 │   └── package.json          # Backend dependencies
-├── AWS_DEPLOYMENT_GUIDE.md   # Detailed guide for AWS deployment
 ├── docker-compose.yml        # Docker Compose configuration for multi-container setup
 ├── Jenkinsfile               # Jenkins CI/CD Pipeline configuration
 └── README.md                 # Project overview
