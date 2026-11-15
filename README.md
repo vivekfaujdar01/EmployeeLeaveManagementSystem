@@ -33,6 +33,11 @@ Management/
 │   └── package.json          # Backend dependencies
 ├── docker-compose.yml        # Docker Compose configuration for multi-container setup
 ├── Jenkinsfile               # Jenkins CI/CD Pipeline configuration
+├── Infrastructure/           # Terraform, Ansible, and Nagios automation suite
+│   ├── terraform/            # Infrastructure as Code (AWS EC2, SGs, AMIs)
+│   ├── ansible/              # Configuration Management (Docker, NRPE, Nagios)
+│   └── nagios/               # Monitoring host & service checks
+├── DEVOPS_INTEGRATION_GUIDE.md # End-to-end Terraform, Ansible & Nagios guide
 └── README.md                 # Project overview
 ```
 
@@ -91,6 +96,14 @@ The CI/CD pipeline automates the entire deployment process:
 - **Application URL:** [http://13.48.56.48:5173](http://13.48.56.48:5173)
 - **API Base URL:** [http://13.48.56.48:5000](http://13.48.56.48:5000)
 
+## DevOps Automation: Terraform, Ansible & Nagios
+
+The project includes complete end-to-end DevOps automation inside the `Infrastructure/` directory:
+- **Terraform (IaC)**: Automates the provisioning of AWS EC2 instances and Security Groups for the application and monitoring server.
+- **Ansible (Configuration Management)**: Configures both hosts, installs Docker & Docker Compose, provisions the Nagios NRPE agent, and sets up Nagios Core.
+- **Nagios (Observability)**: Continuously monitors host performance (CPU, Memory, Disk), Docker daemon status, and HTTP application health (`/api/health` and Frontend `:5173`).
+
+👉 **For the complete step-by-step setup guide and commands, refer to [DEVOPS_INTEGRATION_GUIDE.md](DEVOPS_INTEGRATION_GUIDE.md).**
 
 ## Getting Started
 

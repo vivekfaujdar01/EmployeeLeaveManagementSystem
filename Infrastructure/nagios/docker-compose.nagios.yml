@@ -1,0 +1,18 @@
+services:
+  nagios:
+    image: jasonrivers/nagios:latest
+    container_name: ems-nagios-server
+    ports:
+      - "80:80"
+    environment:
+      - NAGIOSADMIN_USER=nagiosadmin
+      - NAGIOSADMIN_PASS=adminpassword123
+      - NAGIOS_TIMEZONE=UTC
+    volumes:
+      - ./objects/ems_app_server.cfg:/opt/nagios/etc/conf.d/ems_app_server.cfg:ro
+      - ./objects/commands.cfg:/opt/nagios/etc/conf.d/commands.cfg:ro
+      - nagios_var:/opt/nagios/var
+    restart: unless-stopped
+
+volumes:
+  nagios_var:

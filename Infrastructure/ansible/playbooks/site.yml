@@ -1,0 +1,4 @@
+---
+# Master playbook to provision both the Application Server and Nagios Monitoring Server
+- import_playbook: setup_app_server.yml
+- import_playbook: setup_nagios_server.yml

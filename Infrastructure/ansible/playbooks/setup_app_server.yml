@@ -1,0 +1,121 @@
+---
+- name: Configure EMS Application Server (Docker, Compose & Nagios NRPE Agent)
+  hosts: app_server
+  become: true
+  vars:
+    nagios_server_ip: "{{ hostvars['ems_nagios']['ansible_host'] | default('127.0.0.1') }}"
+
+  tasks:
+    - name: Wait for cloud-init to finish (prevents dpkg locks on fresh boot)
+      command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install prerequisite packages
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - lsb-release
+          - git
+          - ufw
+        state: present
+
+    - name: Ensure /etc/apt/keyrings directory exists
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download Docker official GPG key
+      get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: '0644'
+
+    - name: Add Docker APT repository
+      apt_repository:
+        repo: "deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+        filename: docker
+
+    - name: Install Docker and Docker Compose plugin
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is running and enabled
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add ubuntu user to docker group
+      user:
+        name: ubuntu
+        groups: docker
+        append: yes
+
+    # ---------------------------------------------------------
+    # Nagios NRPE Agent Configuration
+    # ---------------------------------------------------------
+    - name: Install Nagios NRPE Server and Monitoring Plugins
+      apt:
+        name:
+          - nagios-nrpe-server
+          - monitoring-plugins
+          - monitoring-plugins-basic
+          - monitoring-plugins-standard
+        state: present
+
+    - name: Configure allowed hosts in nrpe.cfg
+      lineinfile:
+        path: /etc/nagios/nrpe.cfg
+        regexp: '^allowed_hosts='
+        line: "allowed_hosts=127.0.0.1,::1,172.31.0.0/16,{{ nagios_server_ip }}"
+        state: present
+      notify: Restart NRPE
+
+    - name: Configure dont_blame_nrpe in nrpe.cfg
+      lineinfile:
+        path: /etc/nagios/nrpe.cfg
+        regexp: '^dont_blame_nrpe='
+        line: "dont_blame_nrpe=1"
+        state: present
+      notify: Restart NRPE
+
+    - name: Add custom monitoring commands to nrpe.cfg
+      blockinfile:
+        path: /etc/nagios/nrpe.cfg
+        marker: "# {mark} ANSIBLE MANAGED MONITORING COMMANDS"
+        block: |
+          command[check_users]=/usr/lib/nagios/plugins/check_users -w 5 -c 10
+          command[check_load]=/usr/lib/nagios/plugins/check_load -r -w 5.0,4.0,3.0 -c 10.0,8.0,6.0
+          command[check_disk]=/usr/lib/nagios/plugins/check_disk -w 20% -c 10% -p /
+          command[check_zombie_procs]=/usr/lib/nagios/plugins/check_procs -w 5 -c 10 -s Z
+          command[check_total_procs]=/usr/lib/nagios/plugins/check_procs -w 250 -c 400
+          command[check_docker]=/usr/lib/nagios/plugins/check_procs -w 1: -c 1: -C dockerd
+      notify: Restart NRPE
+
+    - name: Ensure NRPE service is started and enabled
+      systemd:
+        name: nagios-nrpe-server
+        state: started
+        enabled: yes
+
+  handlers:
+    - name: Restart NRPE
+      systemd:
+        name: nagios-nrpe-server
+        state: restarted

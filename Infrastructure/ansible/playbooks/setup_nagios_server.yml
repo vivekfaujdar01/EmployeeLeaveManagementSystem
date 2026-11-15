@@ -1,0 +1,177 @@
+---
+- name: Configure Nagios Core Monitoring Server
+  hosts: nagios_server
+  become: true
+  vars:
+    nagios_admin_user: nagiosadmin
+    nagios_admin_password: "adminpassword123" # Change to a secure password or pass via vault
+    app_server_ip: "{{ hostvars['ems_app']['ansible_default_ipv4']['address'] | default(hostvars['ems_app']['ansible_host']) | default('127.0.0.1') }}"
+
+  tasks:
+    - name: Wait for cloud-init to finish (prevents dpkg locks on fresh boot)
+      command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Ensure software-properties-common is installed
+      apt:
+        name:
+          - software-properties-common
+          - ca-certificates
+          - curl
+        state: present
+
+    - name: Ensure Ubuntu universe repository is enabled
+      command: add-apt-repository -y universe
+      changed_when: false
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install Nagios 4 and required packages
+      apt:
+        name:
+          - nagios4
+          - nagios-plugins-contrib
+          - nagios-nrpe-plugin
+          - apache2
+          - apache2-utils
+          - python3-passlib
+        state: present
+
+    - name: Enable Apache required modules
+      apache2_module:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - cgi
+        - rewrite
+        - auth_digest
+        - auth_basic
+        - authn_file
+      notify: Restart Apache
+
+    - name: Configure Nagios Digest authentication user
+      lineinfile:
+        path: /etc/nagios4/htdigest.users
+        line: "{{ nagios_admin_user }}:Nagios4:{{ (nagios_admin_user ~ ':Nagios4:' ~ nagios_admin_password) | hash('md5') }}"
+        regexp: "^{{ nagios_admin_user }}:Nagios4:"
+        create: yes
+        owner: www-data
+        group: nagios
+        mode: '0640'
+      notify: Restart Apache
+
+    - name: Configure Nagios Basic authentication user (fallback)
+      command: htpasswd -b -c /etc/nagios4/htpasswd.users "{{ nagios_admin_user }}" "{{ nagios_admin_password }}"
+      args:
+        creates: /etc/nagios4/htpasswd.users
+      notify: Restart Apache
+
+    - name: Set permissions on htpasswd.users
+      file:
+        path: /etc/nagios4/htpasswd.users
+        owner: www-data
+        group: nagios
+        mode: '0640'
+
+    - name: Configure Apache access permissions for Nagios Web UI
+      copy:
+        dest: /etc/apache2/conf-available/nagios4-cgi.conf
+        content: |
+          # Apache configuration for Nagios 4.x
+          ScriptAlias /cgi-bin/nagios4 /usr/lib/cgi-bin/nagios4
+          ScriptAlias /nagios4/cgi-bin /usr/lib/cgi-bin/nagios4
+
+          # Where the stylesheets reside
+          Alias /nagios4/stylesheets /etc/nagios4/stylesheets
+
+          # Where the HTML pages live
+          Alias /nagios4 /usr/share/nagios4/htdocs
+
+          <DirectoryMatch (/usr/share/nagios4/htdocs|/usr/lib/cgi-bin/nagios4|/etc/nagios4/stylesheets)>
+              Options FollowSymLinks
+              DirectoryIndex index.php index.html
+              AllowOverride AuthConfig
+
+              AuthType Basic
+              AuthName "Nagios4"
+              AuthUserFile /etc/nagios4/htpasswd.users
+              Require valid-user
+          </DirectoryMatch>
+
+          <Directory /usr/share/nagios4/htdocs>
+              Options +ExecCGI
+          </Directory>
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Apache
+
+    - name: Enable Nagios authentication in cgi.cfg
+      lineinfile:
+        path: /etc/nagios4/cgi.cfg
+        regexp: '^use_authentication='
+        line: 'use_authentication=1'
+        state: present
+      notify: Restart Nagios
+
+    - name: Enable Nagios Apache configuration
+      command: a2enconf nagios4-cgi
+      args:
+        creates: /etc/apache2/conf-enabled/nagios4-cgi.conf
+      notify: Restart Apache
+
+    - name: Ensure servers configuration directory exists
+      file:
+        path: /etc/nagios4/conf.d/servers
+        state: directory
+        owner: nagios
+        group: nagios
+        mode: '0755'
+
+    - name: Deploy custom Nagios command definitions
+      copy:
+        src: ../../nagios/objects/commands.cfg
+        dest: /etc/nagios4/conf.d/commands.cfg
+        owner: nagios
+        group: nagios
+        mode: '0644'
+      notify: Restart Nagios
+
+    - name: Deploy EMS App Server monitoring configuration
+      template:
+        src: ../../nagios/objects/ems_app_server.cfg
+        dest: /etc/nagios4/conf.d/servers/ems_app_server.cfg
+        owner: nagios
+        group: nagios
+        mode: '0644'
+      notify: Restart Nagios
+
+    - name: Verify Nagios configuration
+      command: nagios4 -v /etc/nagios4/nagios.cfg
+      register: nagios_verify
+      changed_when: false
+      failed_when: nagios_verify.rc != 0
+
+    - name: Ensure Apache and Nagios4 services are running and enabled
+      systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - apache2
+        - nagios4
+
+  handlers:
+    - name: Restart Apache
+      systemd:
+        name: apache2
+        state: restarted
+
+    - name: Restart Nagios
+      systemd:
+        name: nagios4
+        state: restarted
