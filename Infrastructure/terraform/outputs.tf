@@ -1,6 +1,6 @@
 
 output "app_server_public_ip" {
-  description = "WorkSphere application server public IP"
+  description = "EMS application server public IP"
   value       = aws_instance.app_server.public_ip
 }
 
@@ -10,7 +10,7 @@ output "nagios_server_public_ip" {
 }
 
 output "frontend_url" {
-  description = "WorkSphere frontend application entry point"
+  description = "EMS frontend application entry point"
   value       = "http://${aws_instance.app_server.public_ip}:5173"
 }
 

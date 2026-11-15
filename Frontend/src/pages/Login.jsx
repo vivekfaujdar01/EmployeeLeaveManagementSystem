@@ -28,7 +28,7 @@ const Login = () => {
     try {
       const response = await api.post('/auth/check-email', { email: formData.email });
       setIsAdminEmail(response.data.role === 'admin');
-    } catch (error) {
+    } catch (_error) {
       setIsAdminEmail(false);
       // Ignore errors when user not found or bad request
     } finally {

@@ -1,6 +1,6 @@
 
 # -------------------------------------------------------------
-# Ubuntu 24.04 LTS AMI
+# Ubuntu 22.04 LTS AMI
 # -------------------------------------------------------------
 
 data "aws_ami" "ubuntu" {
@@ -31,8 +31,8 @@ data "aws_vpc" "default" {
 # -------------------------------------------------------------
 
 resource "aws_security_group" "nagios_sg" {
-  name        = "worksphere-nagios-sg-${var.environment}"
-  description = "Security group for WorkSphere Nagios"
+  name        = "ems-nagios-sg-${var.environment}"
+  description = "Security group for EMS Nagios Monitoring"
   vpc_id      = data.aws_vpc.default.id
 
   # Public SSH - key authentication only at OS level
@@ -71,9 +71,9 @@ resource "aws_security_group" "nagios_sg" {
   }
 
   tags = {
-    Name        = "worksphere-nagios-sg"
+    Name        = "ems-nagios-sg"
     Environment = var.environment
-    Project     = "WorkSphere"
+    Project     = "Employee-Management-System"
   }
 }
 
@@ -82,8 +82,8 @@ resource "aws_security_group" "nagios_sg" {
 # -------------------------------------------------------------
 
 resource "aws_security_group" "app_sg" {
-  name        = "worksphere-app-sg-${var.environment}"
-  description = "Security group for WorkSphere application"
+  name        = "ems-app-sg-${var.environment}"
+  description = "Security group for EMS application"
   vpc_id      = data.aws_vpc.default.id
 
   # Public SSH
@@ -167,9 +167,9 @@ resource "aws_security_group" "app_sg" {
   }
 
   tags = {
-    Name        = "worksphere-app-sg"
+    Name        = "ems-app-sg"
     Environment = var.environment
-    Project     = "WorkSphere"
+    Project     = "Employee-Management-System"
   }
 }
 
@@ -209,10 +209,10 @@ resource "aws_instance" "app_server" {
   }
 
   tags = {
-    Name        = "WorkSphere-App-Server"
+    Name        = "EMS-App-Server"
     Role        = "Application-Jenkins"
     Environment = var.environment
-    Project     = "WorkSphere"
+    Project     = "Employee-Management-System"
     Runtime     = "10-days"
   }
 }
@@ -250,10 +250,10 @@ resource "aws_instance" "nagios_server" {
   }
 
   tags = {
-    Name        = "WorkSphere-Nagios-Server"
+    Name        = "EMS-Nagios-Server"
     Role        = "Monitoring"
     Environment = var.environment
-    Project     = "WorkSphere"
+    Project     = "Employee-Management-System"
     Runtime     = "10-days"
   }
 }

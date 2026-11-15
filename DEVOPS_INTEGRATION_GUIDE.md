@@ -219,7 +219,7 @@ Nagios monitors the EMS application at multiple layers:
 #### Step 3.1: Access the Nagios Web Interface
 Open your browser and navigate to:
 ```text
-http://<YOUR_NAGIOS_SERVER_PUBLIC_IP>/nagios
+http://<YOUR_NAGIOS_SERVER_PUBLIC_IP>/nagios4
 ```
 - **Username**: `nagiosadmin`
 - **Password**: `adminpassword123` (or the password configured in Ansible)

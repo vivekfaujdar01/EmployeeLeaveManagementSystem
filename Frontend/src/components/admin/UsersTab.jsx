@@ -2,7 +2,7 @@ import React from 'react';
 import { Pencil, Trash2, Loader2 } from 'lucide-react';
 import { RoleBadge } from './AdminBadges';
 
-const UsersTab = ({ users, allUsers, userSearch, onSearchChange, onEdit, onDelete, actionLoading, currentUserId }) => (
+const UsersTab = ({ users, userSearch, onSearchChange, onEdit, onDelete, actionLoading, currentUserId }) => (
   <div className="bg-card-bg rounded-2xl shadow-sm border border-border-color overflow-hidden transition-colors duration-300">
     <div className="p-6 border-b border-border-color bg-sec-card-bg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
       <h2 className="text-xl font-bold text-text-main">User Management ({users.length})</h2>

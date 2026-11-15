@@ -1,0 +1,13 @@
+AWS_DEPLOYMENT_GUIDE.md
+JenGitDocProject.pem
+prod.env
+TROUBLESHOOTING.md
+DEPLOYMENT_EXPLAINED.md
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+terraform.tfvars
+crash.log
