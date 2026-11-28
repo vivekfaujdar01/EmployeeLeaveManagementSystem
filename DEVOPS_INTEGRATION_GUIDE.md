@@ -144,16 +144,16 @@ cp inventory.ini.example inventory.ini
 Edit `inventory.ini` and replace the placeholder IPs with the outputs from Terraform:
 ```ini
 [app_server]
-ems_app ansible_host=YOUR_APP_SERVER_PUBLIC_IP ansible_user=ubuntu
+ems_app ansible_host=YOUR_APP_SERVER_PUBLIC_IP
 
 [nagios_server]
-ems_nagios ansible_host=YOUR_NAGIOS_SERVER_PUBLIC_IP ansible_user=ubuntu
+ems_nagios ansible_host=YOUR_NAGIOS_SERVER_PUBLIC_IP
 
 [all:vars]
 ansible_python_interpreter=/usr/bin/python3
-ansible_ssh_private_key_file=../../JenGitDocProject.pem
-nagios_server_ip=YOUR_NAGIOS_SERVER_PUBLIC_IP
 ```
+
+The SSH user and private key are set once in `ansible.cfg`.
 
 Make sure your private key file has appropriate permissions:
 ```bash

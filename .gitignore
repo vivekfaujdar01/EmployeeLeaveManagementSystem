@@ -11,3 +11,7 @@ DEPLOYMENT_EXPLAINED.md
 tfplan
 terraform.tfvars
 crash.log
+
+*.png
+PROJECT_REPORT_WORKSPHERE_EMS.html
+PROJECT_REPORT_WORKSPHERE_EMS.md
