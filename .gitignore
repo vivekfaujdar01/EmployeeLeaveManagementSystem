@@ -15,3 +15,7 @@ crash.log
 *.png
 PROJECT_REPORT_WORKSPHERE_EMS.html
 PROJECT_REPORT_WORKSPHERE_EMS.md
+.python_packages/
+
+generate_ems_presentation.py
+WorkSphere_EMS_Presentation.pptx
